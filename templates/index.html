@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section py-5">
+    <div class="container">
+        <div class="row align-items-center min-vh-75">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">Find Your Perfect Creative Professional</h1>
+                <p class="lead mb-4">Connect with talented photographers and videographers for your special moments. Browse portfolios, read reviews, and book with confidence.</p>
+                
+                {% if not current_user.is_authenticated %}
+                    <div class="d-flex gap-3 mb-4">
+                        <a href="{{ url_for('replit_auth.login') }}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>Get Started
+                        </a>
+                        <a href="{{ url_for('browse_photographers') }}" class="btn btn-outline-secondary btn-lg">
+                            <i class="fas fa-search me-2"></i>Browse Photographers
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="d-flex gap-3 mb-4">
+                        <a href="{{ url_for('browse_photographers') }}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-search me-2"></i>Find Photographers
+                        </a>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-lg">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                    </div>
+                {% endif %}
+
+                <!-- User Type Selection for New Users -->
+                {% if current_user.is_authenticated and current_user.user_type == 'client' %}
+                    <div class="card border-warning">
+                        <div class="card-header bg-warning text-dark">
+                            <h6 class="mb-0"><i class="fas fa-user-tag me-2"></i>Choose Your Account Type</h6>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-3">Are you looking to hire a photographer/videographer, or are you a creative professional?</p>
+                            <form method="POST" action="{{ url_for('set_user_type') }}">
+                                <div class="row g-2">
+                                    <div class="col-auto">
+                                        <button type="submit" name="user_type" value="client" class="btn btn-outline-primary">
+                                            <i class="fas fa-user me-1"></i>I'm a Client
+                                        </button>
+                                    </div>
+                                    <div class="col-auto">
+                                        <button type="submit" name="user_type" value="photographer" class="btn btn-outline-primary">
+                                            <i class="fas fa-camera me-1"></i>I'm a Photographer
+                                        </button>
+                                    </div>
+                                    <div class="col-auto">
+                                        <button type="submit" name="user_type" value="videographer" class="btn btn-outline-primary">
+                                            <i class="fas fa-video me-1"></i>I'm a Videographer
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="hero-image-grid">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <img src="https://pixabay.com/get/g80f5ee9417d732d61f5f394c1142c55bc6bc1833e56d2a81efedc5bfd50da9b0b4144917b971c4dbcba99dcc6cbd2d80dd499813c7ff13607ab56a1ba80d1dd9_1280.jpg" 
+                                 alt="Professional Photography" class="img-fluid rounded shadow">
+                        </div>
+                        <div class="col-6 mt-4">
+                            <img src="https://pixabay.com/get/g60449163f68941fcd8431731faa5a5b45d2b392cb0b3e48829965a09ef1de0dbe663b85d45d2f49679114a33e24d66c1612b3be66895cc34d2416c8e0db06363_1280.jpg" 
+                                 alt="Video Production" class="img-fluid rounded shadow">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-lg-12">
+                <h2 class="display-6 fw-bold">Why Choose Creative Lens?</h2>
+                <p class="lead">Professional photography and videography services made simple</p>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-search fa-3x text-primary"></i>
+                    </div>
+                    <h4>Easy Discovery</h4>
+                    <p>Browse through verified photographer and videographer profiles with detailed portfolios and authentic reviews.</p>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-shield-alt fa-3x text-success"></i>
+                    </div>
+                    <h4>Verified Professionals</h4>
+                    <p>All our photographers and videographers are manually reviewed and approved by our admin team.</p>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-calendar-check fa-3x text-info"></i>
+                    </div>
+                    <h4>Simple Booking</h4>
+                    <p>Request bookings with transparent pricing and clear communication throughout the process.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Photographers -->
+{% if featured_photographers %}
+<section class="py-5 bg-dark">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-lg-12 text-center">
+                <h2 class="display-6 fw-bold">Featured Professionals</h2>
+                <p class="lead">Discover some of our top-rated photographers and videographers</p>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            {% for photographer in featured_photographers %}
+                <div class="col-lg-4 col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3">
+                                {% if photographer.user.profile_image_url %}
+                                    <img src="{{ photographer.user.profile_image_url }}" alt="{{ photographer.business_name }}" 
+                                         class="rounded-circle me-3" style="width: 50px; height: 50px; object-fit: cover;">
+                                {% else %}
+                                    <div class="bg-secondary rounded-circle me-3 d-flex align-items-center justify-content-center" 
+                                         style="width: 50px; height: 50px;">
+                                        <i class="fas fa-camera text-light"></i>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h5 class="card-title mb-0">{{ photographer.business_name }}</h5>
+                                    <small class="text-muted">{{ photographer.specialty.title() }}</small>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text">{{ photographer.bio[:100] }}{% if photographer.bio|length > 100 %}...{% endif %}</p>
+                            
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-map-marker-alt text-muted me-1"></i>
+                                    <small class="text-muted">{{ photographer.location }}</small>
+                                </div>
+                                <div>
+                                    <strong>${{ photographer.hourly_rate }}/hr</strong>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card-footer">
+                            <a href="{{ url_for('photographer_detail', profile_id=photographer.id) }}" 
+                               class="btn btn-primary btn-sm w-100">
+                                <i class="fas fa-eye me-1"></i>View Profile
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-lg-12 text-center">
+                <a href="{{ url_for('browse_photographers') }}" class="btn btn-outline-primary btn-lg">
+                    <i class="fas fa-search me-2"></i>Browse All Professionals
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- CTA Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 mx-auto text-center">
+                <h2 class="display-6 fw-bold mb-4">Ready to Get Started?</h2>
+                <p class="lead mb-4">Join thousands of satisfied clients who have found their perfect photographer or videographer through Creative Lens.</p>
+                
+                {% if not current_user.is_authenticated %}
+                    <a href="{{ url_for('replit_auth.login') }}" class="btn btn-primary btn-lg me-3">
+                        <i class="fas fa-user-plus me-2"></i>Join Now
+                    </a>
+                {% endif %}
+                
+                <a href="{{ url_for('browse_photographers') }}" class="btn btn-outline-primary btn-lg">
+                    <i class="fas fa-search me-2"></i>Start Browsing
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookings - Creative Lens{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-calendar-check me-2"></i>My Bookings</h2>
+            <p class="text-muted">
+                {% if current_user.user_type == 'client' %}
+                    Track your booking requests and manage your sessions
+                {% else %}
+                    Manage incoming booking requests from clients
+                {% endif %}
+            </p>
+        </div>
+    </div>
+    
+    {% if bookings %}
+        <!-- Bookings List -->
+        <div class="row g-4">
+            {% for booking in bookings %}
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <!-- Booking Details -->
+                                <div class="col-lg-8">
+                                    <div class="d-flex align-items-start">
+                                        <!-- Status Badge -->
+                                        <div class="me-3">
+                                            <span class="badge bg-{{ 
+                                                'success' if booking.status == 'approved' else
+                                                'warning' if booking.status == 'pending' else
+                                                'danger' if booking.status == 'rejected' else
+                                                'primary' if booking.status == 'completed' else
+                                                'secondary'
+                                            }} fs-6">
+                                                {{ booking.status.title() }}
+                                            </span>
+                                        </div>
+                                        
+                                        <!-- Booking Info -->
+                                        <div class="flex-grow-1">
+                                            <h5 class="mb-2">{{ booking.event_type.title() }}</h5>
+                                            
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-md-6">
+                                                    <small class="text-muted">
+                                                        {% if current_user.user_type == 'client' %}
+                                                            <i class="fas fa-camera me-1"></i>
+                                                            Photographer: {{ booking.photographer.first_name }} {{ booking.photographer.last_name }}
+                                                        {% else %}
+                                                            <i class="fas fa-user me-1"></i>
+                                                            Client: {{ booking.client.first_name }} {{ booking.client.last_name }}
+                                                        {% endif %}
+                                                    </small>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-envelope me-1"></i>
+                                                        {% if current_user.user_type == 'client' %}
+                                                            {{ booking.photographer.email }}
+                                                        {% else %}
+                                                            {{ booking.client.email }}
+                                                        {% endif %}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-md-6">
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-calendar me-1"></i>
+                                                        {{ booking.event_date.strftime('%A, %B %d, %Y') }}
+                                                    </small>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-clock me-1"></i>
+                                                        {{ booking.start_time.strftime('%I:%M %p') }} - {{ booking.end_time.strftime('%I:%M %p') }}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="mb-2">
+                                                <small class="text-muted">
+                                                    <i class="fas fa-map-marker-alt me-1"></i>
+                                                    {{ booking.location }}
+                                                </small>
+                                            </div>
+                                            
+                                            {% if booking.estimated_cost %}
+                                                <div class="mb-2">
+                                                    <small class="text-success">
+                                                        <i class="fas fa-dollar-sign me-1"></i>
+                                                        Budget: ${{ booking.estimated_cost }}
+                                                    </small>
+                                                </div>
+                                            {% endif %}
+                                            
+                                            {% if booking.description %}
+                                                <p class="text-muted mb-2">{{ booking.description[:150] }}{% if booking.description|length > 150 %}...{% endif %}</p>
+                                            {% endif %}
+                                            
+                                            {% if booking.special_requirements %}
+                                                <div class="mb-2">
+                                                    <small class="text-muted">
+                                                        <strong>Special Requirements:</strong> {{ booking.special_requirements[:100] }}{% if booking.special_requirements|length > 100 %}...{% endif %}
+                                                    </small>
+                                                </div>
+                                            {% endif %}
+                                            
+                                            <small class="text-muted">
+                                                <i class="fas fa-clock me-1"></i>
+                                                Requested {{ booking.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Actions -->
+                                <div class="col-lg-4">
+                                    <div class="text-lg-end">
+                                        {% if booking.status == 'completed' and current_user.user_type == 'client' %}
+                                            <!-- Review Form -->
+                                            {% if not booking.review %}
+                                                <button class="btn btn-outline-primary btn-sm mb-2" type="button" 
+                                                        data-bs-toggle="collapse" data-bs-target="#review-{{ booking.id }}">
+                                                    <i class="fas fa-star me-1"></i>Leave Review
+                                                </button>
+                                            {% else %}
+                                                <small class="text-success d-block mb-2">
+                                                    <i class="fas fa-check-circle me-1"></i>Review submitted
+                                                </small>
+                                            {% endif %}
+                                        {% endif %}
+                                        
+                                        {% if current_user.user_type != 'client' %}
+                                            <a href="{{ url_for('photographer_detail', profile_id=booking.photographer.photographer_profile.id) }}" 
+                                               class="btn btn-outline-secondary btn-sm">
+                                                <i class="fas fa-eye me-1"></i>View Profile
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Review Form (Collapsible) -->
+                            {% if booking.status == 'completed' and current_user.user_type == 'client' and not booking.review %}
+                                <div class="collapse mt-3" id="review-{{ booking.id }}">
+                                    <div class="card border-secondary">
+                                        <div class="card-body">
+                                            <h6 class="card-title">Leave a Review</h6>
+                                            <form method="POST" action="{{ url_for('submit_review', booking_id=booking.id) }}">
+                                                <div class="mb-3">
+                                                    <label class="form-label">Rating</label>
+                                                    <div class="rating-input">
+                                                        {% for i in range(1, 6) %}
+                                                            <input type="radio" id="star{{ i }}-{{ booking.id }}" name="rating" value="{{ i }}" required>
+                                                            <label for="star{{ i }}-{{ booking.id }}" class="star-label">
+                                                                <i class="fas fa-star"></i>
+                                                            </label>
+                                                        {% endfor %}
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <label for="comment-{{ booking.id }}" class="form-label">Comment (Optional)</label>
+                                                    <textarea class="form-control" id="comment-{{ booking.id }}" name="comment" rows="3"
+                                                             placeholder="Share your experience..."></textarea>
+                                                </div>
+                                                
+                                                <div class="d-flex gap-2">
+                                                    <button type="submit" class="btn btn-primary btn-sm">
+                                                        <i class="fas fa-paper-plane me-1"></i>Submit Review
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm" 
+                                                            data-bs-toggle="collapse" data-bs-target="#review-{{ booking.id }}">
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- No Bookings -->
+        <div class="row">
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">No bookings yet</h4>
+                    {% if current_user.user_type == 'client' %}
+                        <p class="text-muted">Start by browsing photographers and making your first booking!</p>
+                        <a href="{{ url_for('browse_photographers') }}" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>Find Photographers
+                        </a>
+                    {% else %}
+                        <p class="text-muted">Complete your profile to start receiving booking requests from clients!</p>
+                        {% if not current_user.photographer_profile %}
+                            <a href="{{ url_for('profile_setup') }}" class="btn btn-primary">
+                                <i class="fas fa-user-edit me-2"></i>Complete Profile
+                            </a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.rating-input {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+}
+
+.rating-input input[type="radio"] {
+    display: none;
+}
+
+.star-label {
+    color: #ddd;
+    font-size: 1.2em;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.rating-input input[type="radio"]:checked ~ .star-label,
+.star-label:hover,
+.star-label:hover ~ .star-label {
+    color: #ffc107;
+}
+</style>
+{% endblock %}

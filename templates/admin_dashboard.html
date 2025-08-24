@@ -1,0 +1,374 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Creative Lens{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-users-cog me-2"></i>Admin Dashboard</h2>
+            <p class="text-muted">Manage photographer profiles and booking requests</p>
+        </div>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-camera fa-2x text-primary mb-2"></i>
+                    <h3 class="card-title">{{ total_photographers }}</h3>
+                    <p class="card-text text-muted">Active Photographers</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-check fa-2x text-success mb-2"></i>
+                    <h3 class="card-title">{{ total_bookings }}</h3>
+                    <p class="card-text text-muted">Total Bookings</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fa-2x text-info mb-2"></i>
+                    <h3 class="card-title">{{ completed_bookings }}</h3>
+                    <p class="card-text text-muted">Completed Sessions</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pending Approvals Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-user-clock me-2"></i>Pending Profile Approvals ({{ pending_profiles|length }})</h5>
+                </div>
+                <div class="card-body">
+                    {% if pending_profiles %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Business Name</th>
+                                        <th>Owner</th>
+                                        <th>Specialty</th>
+                                        <th>Location</th>
+                                        <th>Submitted</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for profile in pending_profiles %}
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    {% if profile.user.profile_image_url %}
+                                                        <img src="{{ profile.user.profile_image_url }}" alt="{{ profile.business_name }}" 
+                                                             class="rounded-circle me-2" style="width: 32px; height: 32px; object-fit: cover;">
+                                                    {% else %}
+                                                        <div class="bg-secondary rounded-circle me-2 d-flex align-items-center justify-content-center" 
+                                                             style="width: 32px; height: 32px;">
+                                                            <i class="fas fa-camera text-light"></i>
+                                                        </div>
+                                                    {% endif %}
+                                                    <strong>{{ profile.business_name }}</strong>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {{ profile.user.first_name }} {{ profile.user.last_name }}<br>
+                                                <small class="text-muted">{{ profile.user.email }}</small>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-secondary">{{ profile.specialty.title() }}</span>
+                                            </td>
+                                            <td>{{ profile.location }}</td>
+                                            <td>
+                                                <small class="text-muted">{{ profile.created_at.strftime('%b %d, %Y') }}</small>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm" role="group">
+                                                    <button type="button" class="btn btn-outline-info" 
+                                                            data-bs-toggle="modal" data-bs-target="#profileModal{{ profile.id }}">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <a href="{{ url_for('approve_profile', profile_id=profile.id) }}" 
+                                                       class="btn btn-outline-success" 
+                                                       onclick="return confirm('Approve this photographer profile?')">
+                                                        <i class="fas fa-check"></i>
+                                                    </a>
+                                                    <a href="{{ url_for('reject_profile', profile_id=profile.id) }}" 
+                                                       class="btn btn-outline-danger" 
+                                                       onclick="return confirm('Reject and delete this profile? This action cannot be undone.')">
+                                                        <i class="fas fa-times"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Profile Detail Modals -->
+                        {% for profile in pending_profiles %}
+                            <div class="modal fade" id="profileModal{{ profile.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-lg">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">{{ profile.business_name }} - Profile Details</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <strong>Business Name:</strong><br>
+                                                    {{ profile.business_name }}
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <strong>Specialty:</strong><br>
+                                                    {{ profile.specialty.title() }}
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <strong>Experience:</strong><br>
+                                                    {{ profile.experience_years or 'Not specified' }} years
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <strong>Location:</strong><br>
+                                                    {{ profile.location }}
+                                                </div>
+                                                {% if profile.hourly_rate %}
+                                                    <div class="col-md-6">
+                                                        <strong>Hourly Rate:</strong><br>
+                                                        ${{ profile.hourly_rate }}
+                                                    </div>
+                                                {% endif %}
+                                                {% if profile.daily_rate %}
+                                                    <div class="col-md-6">
+                                                        <strong>Daily Rate:</strong><br>
+                                                        ${{ profile.daily_rate }}
+                                                    </div>
+                                                {% endif %}
+                                                <div class="col-12">
+                                                    <strong>Bio:</strong><br>
+                                                    {{ profile.bio }}
+                                                </div>
+                                                {% if profile.services_offered %}
+                                                    <div class="col-12">
+                                                        <strong>Services Offered:</strong><br>
+                                                        {{ profile.services_offered }}
+                                                    </div>
+                                                {% endif %}
+                                                {% if profile.equipment_description %}
+                                                    <div class="col-12">
+                                                        <strong>Equipment:</strong><br>
+                                                        {{ profile.equipment_description }}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                            <a href="{{ url_for('reject_profile', profile_id=profile.id) }}" 
+                                               class="btn btn-danger" 
+                                               onclick="return confirm('Reject and delete this profile?')">
+                                                <i class="fas fa-times me-1"></i>Reject
+                                            </a>
+                                            <a href="{{ url_for('approve_profile', profile_id=profile.id) }}" 
+                                               class="btn btn-success" 
+                                               onclick="return confirm('Approve this profile?')">
+                                                <i class="fas fa-check me-1"></i>Approve
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                            <h6 class="text-muted">No pending profile approvals</h6>
+                            <p class="text-muted">All photographer profiles have been reviewed.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pending Bookings Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-calendar-clock me-2"></i>Pending Booking Requests ({{ pending_bookings|length }})</h5>
+                </div>
+                <div class="card-body">
+                    {% if pending_bookings %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Event</th>
+                                        <th>Client</th>
+                                        <th>Photographer</th>
+                                        <th>Date & Time</th>
+                                        <th>Location</th>
+                                        <th>Budget</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for booking in pending_bookings %}
+                                        <tr>
+                                            <td>
+                                                <strong>{{ booking.event_type.title() }}</strong><br>
+                                                <small class="text-muted">
+                                                    Requested {{ booking.created_at.strftime('%b %d, %Y') }}
+                                                </small>
+                                            </td>
+                                            <td>
+                                                {{ booking.client.first_name }} {{ booking.client.last_name }}<br>
+                                                <small class="text-muted">{{ booking.client.email }}</small>
+                                            </td>
+                                            <td>
+                                                {{ booking.photographer.first_name }} {{ booking.photographer.last_name }}<br>
+                                                <small class="text-muted">{{ booking.photographer.email }}</small>
+                                            </td>
+                                            <td>
+                                                <strong>{{ booking.event_date.strftime('%b %d, %Y') }}</strong><br>
+                                                <small class="text-muted">
+                                                    {{ booking.start_time.strftime('%I:%M %p') }} - {{ booking.end_time.strftime('%I:%M %p') }}
+                                                </small>
+                                            </td>
+                                            <td>
+                                                <small>{{ booking.location[:30] }}{% if booking.location|length > 30 %}...{% endif %}</small>
+                                            </td>
+                                            <td>
+                                                {% if booking.estimated_cost %}
+                                                    <span class="text-success">${{ booking.estimated_cost }}</span>
+                                                {% else %}
+                                                    <small class="text-muted">Not specified</small>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm" role="group">
+                                                    <button type="button" class="btn btn-outline-info" 
+                                                            data-bs-toggle="modal" data-bs-target="#bookingModal{{ booking.id }}">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <a href="{{ url_for('manage_booking', booking_id=booking.id, action='approve') }}" 
+                                                       class="btn btn-outline-success" 
+                                                       onclick="return confirm('Approve this booking?')">
+                                                        <i class="fas fa-check"></i>
+                                                    </a>
+                                                    <a href="{{ url_for('manage_booking', booking_id=booking.id, action='reject') }}" 
+                                                       class="btn btn-outline-danger" 
+                                                       onclick="return confirm('Reject this booking?')">
+                                                        <i class="fas fa-times"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Booking Detail Modals -->
+                        {% for booking in pending_bookings %}
+                            <div class="modal fade" id="bookingModal{{ booking.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-lg">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Booking Details - {{ booking.event_type.title() }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <strong>Event Type:</strong><br>
+                                                    {{ booking.event_type.title() }}
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <strong>Event Date:</strong><br>
+                                                    {{ booking.event_date.strftime('%A, %B %d, %Y') }}
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <strong>Start Time:</strong><br>
+                                                    {{ booking.start_time.strftime('%I:%M %p') }}
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <strong>End Time:</strong><br>
+                                                    {{ booking.end_time.strftime('%I:%M %p') }}
+                                                </div>
+                                                <div class="col-12">
+                                                    <strong>Location:</strong><br>
+                                                    {{ booking.location }}
+                                                </div>
+                                                {% if booking.estimated_cost %}
+                                                    <div class="col-md-6">
+                                                        <strong>Budget:</strong><br>
+                                                        ${{ booking.estimated_cost }}
+                                                    </div>
+                                                {% endif %}
+                                                <div class="col-12">
+                                                    <strong>Description:</strong><br>
+                                                    {{ booking.description }}
+                                                </div>
+                                                {% if booking.special_requirements %}
+                                                    <div class="col-12">
+                                                        <strong>Special Requirements:</strong><br>
+                                                        {{ booking.special_requirements }}
+                                                    </div>
+                                                {% endif %}
+                                                <div class="col-md-6">
+                                                    <strong>Client:</strong><br>
+                                                    {{ booking.client.first_name }} {{ booking.client.last_name }}<br>
+                                                    <small class="text-muted">{{ booking.client.email }}</small>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <strong>Photographer:</strong><br>
+                                                    {{ booking.photographer.first_name }} {{ booking.photographer.last_name }}<br>
+                                                    <small class="text-muted">{{ booking.photographer.email }}</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                            <a href="{{ url_for('manage_booking', booking_id=booking.id, action='reject') }}" 
+                                               class="btn btn-danger" 
+                                               onclick="return confirm('Reject this booking?')">
+                                                <i class="fas fa-times me-1"></i>Reject
+                                            </a>
+                                            <a href="{{ url_for('manage_booking', booking_id=booking.id, action='approve') }}" 
+                                               class="btn btn-success" 
+                                               onclick="return confirm('Approve this booking?')">
+                                                <i class="fas fa-check me-1"></i>Approve
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                            <h6 class="text-muted">No pending booking requests</h6>
+                            <p class="text-muted">All booking requests have been processed.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

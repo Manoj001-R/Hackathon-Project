@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Book {{ profile.business_name }} - Creative Lens{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Back Button -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <a href="{{ url_for('photographer_detail', profile_id=profile.id) }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Profile
+            </a>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Booking Form -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-calendar-plus me-2"></i>Send Booking Request</h4>
+                    <small class="text-muted">Submit your details and {{ profile.business_name }} will review your request</small>
+                </div>
+                
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="row g-3">
+                            <!-- Event Information -->
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2 mb-3">Event Details</h5>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="event_type" class="form-label">Event Type *</label>
+                                <select class="form-select" id="event_type" name="event_type" required>
+                                    <option value="">Select event type</option>
+                                    <option value="wedding">Wedding</option>
+                                    <option value="portrait">Portrait Session</option>
+                                    <option value="corporate">Corporate Event</option>
+                                    <option value="birthday">Birthday Party</option>
+                                    <option value="graduation">Graduation</option>
+                                    <option value="family">Family Photos</option>
+                                    <option value="engagement">Engagement Session</option>
+                                    <option value="maternity">Maternity Session</option>
+                                    <option value="newborn">Newborn Session</option>
+                                    <option value="commercial">Commercial Shoot</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="event_date" class="form-label">Event Date *</label>
+                                <input type="date" class="form-control" id="event_date" name="event_date" 
+                                       min="{{ (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d') }}" required>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="start_time" class="form-label">Start Time *</label>
+                                <input type="time" class="form-control" id="start_time" name="start_time" required>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="end_time" class="form-label">End Time *</label>
+                                <input type="time" class="form-control" id="end_time" name="end_time" required>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="location" class="form-label">Event Location *</label>
+                                <input type="text" class="form-control" id="location" name="location" 
+                                       placeholder="Full address or venue name" required>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="description" class="form-label">Event Description *</label>
+                                <textarea class="form-control" id="description" name="description" rows="4" 
+                                         placeholder="Describe your event, what you're looking for, number of guests, etc." required></textarea>
+                            </div>
+                            
+                            <!-- Special Requirements -->
+                            <div class="col-12 mt-4">
+                                <h5 class="border-bottom pb-2 mb-3">Additional Information</h5>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="special_requirements" class="form-label">Special Requirements</label>
+                                <textarea class="form-control" id="special_requirements" name="special_requirements" rows="3"
+                                         placeholder="Any special requests, specific shots you want, equipment needs, etc."></textarea>
+                            </div>
+                            
+                            <!-- Budget -->
+                            <div class="col-md-6">
+                                <label for="estimated_cost" class="form-label">Budget Range ($)</label>
+                                <input type="number" class="form-control" id="estimated_cost" name="estimated_cost" 
+                                       step="0.01" min="0" placeholder="Your estimated budget">
+                                <small class="form-text text-muted">Optional - helps with planning</small>
+                            </div>
+                            
+                            <!-- Submit -->
+                            <div class="col-12 mt-4">
+                                <div class="d-flex justify-content-between">
+                                    <a href="{{ url_for('photographer_detail', profile_id=profile.id) }}" class="btn btn-secondary">
+                                        <i class="fas fa-times me-2"></i>Cancel
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-paper-plane me-2"></i>Send Booking Request
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Photographer Summary -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Booking Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        {% if profile.user.profile_image_url %}
+                            <img src="{{ profile.user.profile_image_url }}" alt="{{ profile.business_name }}" 
+                                 class="rounded-circle me-3" style="width: 60px; height: 60px; object-fit: cover;">
+                        {% else %}
+                            <div class="bg-secondary rounded-circle me-3 d-flex align-items-center justify-content-center" 
+                                 style="width: 60px; height: 60px;">
+                                <i class="fas fa-camera fa-lg text-light"></i>
+                            </div>
+                        {% endif %}
+                        <div>
+                            <h6 class="mb-0">{{ profile.business_name }}</h6>
+                            <small class="text-muted">{{ profile.specialty.title() }}</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Location</small>
+                        <span>{{ profile.location }}</span>
+                    </div>
+                    
+                    {% if profile.experience_years %}
+                        <div class="mb-3">
+                            <small class="text-muted d-block">Experience</small>
+                            <span>{{ profile.experience_years }} years</span>
+                        </div>
+                    {% endif %}
+                    
+                    {% if profile.hourly_rate or profile.daily_rate %}
+                        <div class="mb-3">
+                            <small class="text-muted d-block">Rates</small>
+                            {% if profile.hourly_rate %}
+                                <span class="text-success">${{ profile.hourly_rate }}/hour</span>
+                            {% endif %}
+                            {% if profile.daily_rate %}
+                                {% if profile.hourly_rate %}<br>{% endif %}
+                                <span class="text-success">${{ profile.daily_rate }}/day</span>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    
+                    <hr>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>What happens next?</strong><br>
+                        <small>{{ profile.business_name }} will review your request and respond within 24-48 hours.</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Booking Tips -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Booking Tips</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            <small>Be specific about your needs</small>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            <small>Include guest count and venue details</small>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            <small>Mention any special requirements</small>
+                        </li>
+                        <li class="mb-0">
+                            <i class="fas fa-check text-success me-2"></i>
+                            <small>Book early for popular dates</small>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set minimum date to tomorrow
+    const dateInput = document.getElementById('event_date');
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    dateInput.min = tomorrow.toISOString().split('T')[0];
+    
+    // Validate end time is after start time
+    const startTimeInput = document.getElementById('start_time');
+    const endTimeInput = document.getElementById('end_time');
+    
+    function validateTimes() {
+        if (startTimeInput.value && endTimeInput.value) {
+            if (endTimeInput.value <= startTimeInput.value) {
+                endTimeInput.setCustomValidity('End time must be after start time');
+            } else {
+                endTimeInput.setCustomValidity('');
+            }
+        }
+    }
+    
+    startTimeInput.addEventListener('change', validateTimes);
+    endTimeInput.addEventListener('change', validateTimes);
+});
+</script>
+{% endblock %}

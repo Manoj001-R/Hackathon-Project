@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Profile Setup - Creative Lens{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-user-edit me-2"></i>Complete Your Professional Profile</h4>
+                    <small class="text-muted">This information will be reviewed by our admin team before your profile goes live.</small>
+                </div>
+                
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="row g-3">
+                            <!-- Business Information -->
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2 mb-3">Business Information</h5>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="business_name" class="form-label">Business Name *</label>
+                                <input type="text" class="form-control" id="business_name" name="business_name" required>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="specialty" class="form-label">Specialty *</label>
+                                <select class="form-select" id="specialty" name="specialty" required>
+                                    <option value="">Select your specialty</option>
+                                    <option value="photographer">Photography</option>
+                                    <option value="videographer">Videography</option>
+                                    <option value="both">Both Photography & Videography</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="bio" class="form-label">Bio *</label>
+                                <textarea class="form-control" id="bio" name="bio" rows="4" 
+                                         placeholder="Tell potential clients about yourself, your style, and what makes you unique..." required></textarea>
+                            </div>
+                            
+                            <!-- Location & Experience -->
+                            <div class="col-12 mt-4">
+                                <h5 class="border-bottom pb-2 mb-3">Location & Experience</h5>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="location" class="form-label">Service Location *</label>
+                                <input type="text" class="form-control" id="location" name="location" 
+                                       placeholder="e.g., New York, NY" required>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="experience_years" class="form-label">Years of Experience</label>
+                                <input type="number" class="form-control" id="experience_years" name="experience_years" min="0" max="50">
+                            </div>
+                            
+                            <!-- Pricing -->
+                            <div class="col-12 mt-4">
+                                <h5 class="border-bottom pb-2 mb-3">Pricing</h5>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="hourly_rate" class="form-label">Hourly Rate ($)</label>
+                                <input type="number" class="form-control" id="hourly_rate" name="hourly_rate" 
+                                       step="0.01" min="0" placeholder="0.00">
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="daily_rate" class="form-label">Daily Rate ($)</label>
+                                <input type="number" class="form-control" id="daily_rate" name="daily_rate" 
+                                       step="0.01" min="0" placeholder="0.00">
+                            </div>
+                            
+                            <!-- Equipment & Services -->
+                            <div class="col-12 mt-4">
+                                <h5 class="border-bottom pb-2 mb-3">Equipment & Services</h5>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="equipment_description" class="form-label">Equipment Description</label>
+                                <textarea class="form-control" id="equipment_description" name="equipment_description" rows="3"
+                                         placeholder="Describe your camera equipment, lighting, and other gear..."></textarea>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="services_offered" class="form-label">Services Offered</label>
+                                <textarea class="form-control" id="services_offered" name="services_offered" rows="3"
+                                         placeholder="List the types of events and services you provide (weddings, portraits, corporate events, etc.)"></textarea>
+                            </div>
+                            
+                            <!-- Sample Work Display -->
+                            <div class="col-12 mt-4">
+                                <h5 class="border-bottom pb-2 mb-3">Portfolio Examples</h5>
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Here are some examples of professional photography and videography work. After your profile is approved, 
+                                    you'll be able to upload your own portfolio images.
+                                </div>
+                                
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <img src="https://pixabay.com/get/g582eb081179edba9a25f19e1ca326aafd90725bc7275052e6483fdaa9597784d85dd8b9a85c01298c0c6e6dd0c33a985cfd8cc5d7d6d6ac8474161d43fffa3eb_1280.jpg" 
+                                             alt="Portfolio Example" class="img-fluid rounded">
+                                        <small class="text-muted d-block mt-2">Portrait Photography</small>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <img src="https://pixabay.com/get/g0d91fd473c41459e5d52642a2301bcea070ed51ddfee4398f2067e22896c7c8274e0ce90fd29e80f033a6d18122f193a97da552ebf3616e0b7f531d49c80bcef_1280.jpg" 
+                                             alt="Portfolio Example" class="img-fluid rounded">
+                                        <small class="text-muted d-block mt-2">Event Photography</small>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <img src="https://pixabay.com/get/g126f4dbff94c5355c97b9545a39063f5fd4a90f46d8553ddcae4772a930a404322068d7f57717417d7514fd5ceabfb26938b3904774becbbe305d1ea682d884d_1280.jpg" 
+                                             alt="Portfolio Example" class="img-fluid rounded">
+                                        <small class="text-muted d-block mt-2">Video Production</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Submit -->
+                            <div class="col-12 mt-4">
+                                <div class="d-flex justify-content-between">
+                                    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Submit for Review
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

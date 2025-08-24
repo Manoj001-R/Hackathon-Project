@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Photographers - Creative Lens{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-search me-2"></i>Browse Photographers & Videographers</h2>
+            <p class="text-muted">Find the perfect creative professional for your project</p>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="GET" class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label for="specialty" class="form-label">Specialty</label>
+                            <select class="form-select" id="specialty" name="specialty">
+                                <option value="all" {{ 'selected' if current_specialty == 'all' }}>All Specialties</option>
+                                <option value="photographer" {{ 'selected' if current_specialty == 'photographer' }}>Photography</option>
+                                <option value="videographer" {{ 'selected' if current_specialty == 'videographer' }}>Videography</option>
+                                <option value="both" {{ 'selected' if current_specialty == 'both' }}>Both</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label for="location" class="form-label">Location</label>
+                            <input type="text" class="form-control" id="location" name="location" 
+                                   value="{{ current_location }}" placeholder="Enter city or state">
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-filter me-2"></i>Apply Filters
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Results -->
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5>{{ photographers|length }} Professional{{ 's' if photographers|length != 1 }} Found</h5>
+            </div>
+        </div>
+    </div>
+    
+    {% if photographers %}
+        <div class="row g-4">
+            {% for photographer in photographers %}
+                <div class="col-lg-6 col-xl-4">
+                    <div class="card h-100">
+                        <!-- Profile Header -->
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3">
+                                {% if photographer.user.profile_image_url %}
+                                    <img src="{{ photographer.user.profile_image_url }}" alt="{{ photographer.business_name }}" 
+                                         class="rounded-circle me-3" style="width: 60px; height: 60px; object-fit: cover;">
+                                {% else %}
+                                    <div class="bg-secondary rounded-circle me-3 d-flex align-items-center justify-content-center" 
+                                         style="width: 60px; height: 60px;">
+                                        <i class="fas fa-camera fa-lg text-light"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="flex-grow-1">
+                                    <h5 class="card-title mb-0">{{ photographer.business_name }}</h5>
+                                    <small class="text-muted">
+                                        <i class="fas fa-{{ 'camera' if photographer.specialty == 'photographer' else 'video' if photographer.specialty == 'videographer' else 'photo-video' }} me-1"></i>
+                                        {{ photographer.specialty.replace('_', ' ').title() }}
+                                    </small>
+                                </div>
+                            </div>
+                            
+                            <!-- Bio -->
+                            <p class="card-text text-muted">
+                                {{ photographer.bio[:120] }}{% if photographer.bio|length > 120 %}...{% endif %}
+                            </p>
+                            
+                            <!-- Details -->
+                            <div class="row g-2 mb-3">
+                                <div class="col-12">
+                                    <small class="text-muted">
+                                        <i class="fas fa-map-marker-alt me-1"></i>{{ photographer.location }}
+                                    </small>
+                                </div>
+                                
+                                {% if photographer.experience_years %}
+                                    <div class="col-6">
+                                        <small class="text-muted">
+                                            <i class="fas fa-medal me-1"></i>{{ photographer.experience_years }} years exp.
+                                        </small>
+                                    </div>
+                                {% endif %}
+                                
+                                {% if photographer.hourly_rate %}
+                                    <div class="col-6">
+                                        <small class="text-success fw-bold">
+                                            ${{ photographer.hourly_rate }}/hour
+                                        </small>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Sample Portfolio Images -->
+                            <div class="row g-1 mb-3">
+                                {% set sample_images = [
+                                    'https://pixabay.com/get/g80f5ee9417d732d61f5f394c1142c55bc6bc1833e56d2a81efedc5bfd50da9b0b4144917b971c4dbcba99dcc6cbd2d80dd499813c7ff13607ab56a1ba80d1dd9_1280.jpg',
+                                    'https://pixabay.com/get/g582eb081179edba9a25f19e1ca326aafd90725bc7275052e6483fdaa9597784d85dd8b9a85c01298c0c6e6dd0c33a985cfd8cc5d7d6ac8474161d43fffa3eb_1280.jpg',
+                                    'https://pixabay.com/get/g0d91fd473c41459e5d52642a2301bcea070ed51ddfee4398f2067e22896c7c8274e0ce90fd29e80f033a6d18122f193a97da552ebf3616e0b7f531d49c80bcef_1280.jpg'
+                                ] %}
+                                {% for image in sample_images[:3] %}
+                                    <div class="col-4">
+                                        <img src="{{ image }}" alt="Portfolio Sample" 
+                                             class="img-fluid rounded" style="height: 80px; width: 100%; object-fit: cover;">
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <!-- Average Rating -->
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="text-warning me-2">
+                                    {% for i in range(5) %}
+                                        <i class="fas fa-star{{ '' if i < 4 else ' text-muted' }}"></i>
+                                    {% endfor %}
+                                </div>
+                                <small class="text-muted">4.8 (12 reviews)</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Actions -->
+                        <div class="card-footer">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <a href="{{ url_for('photographer_detail', profile_id=photographer.id) }}" 
+                                       class="btn btn-outline-primary btn-sm w-100">
+                                        <i class="fas fa-eye me-1"></i>View Profile
+                                    </a>
+                                </div>
+                                <div class="col-6">
+                                    {% if current_user.is_authenticated and current_user.user_type == 'client' %}
+                                        <a href="{{ url_for('booking_form', profile_id=photographer.id) }}" 
+                                           class="btn btn-primary btn-sm w-100">
+                                            <i class="fas fa-calendar-plus me-1"></i>Book Now
+                                        </a>
+                                    {% else %}
+                                        <a href="{{ url_for('photographer_detail', profile_id=photographer.id) }}" 
+                                           class="btn btn-primary btn-sm w-100">
+                                            <i class="fas fa-info-circle me-1"></i>Details
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- No Results -->
+        <div class="row">
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">No photographers found</h4>
+                    <p class="text-muted">Try adjusting your filters or check back later for new professionals.</p>
+                    
+                    {% if current_specialty != 'all' or current_location %}
+                        <a href="{{ url_for('browse_photographers') }}" class="btn btn-primary">
+                            <i class="fas fa-refresh me-2"></i>Clear Filters
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

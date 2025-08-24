@@ -1,0 +1,363 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile.business_name }} - Creative Lens{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Back Button -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <a href="{{ url_for('browse_photographers') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Browse
+            </a>
+        </div>
+    </div>
+    
+    <!-- Profile Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-auto">
+                            {% if profile.user.profile_image_url %}
+                                <img src="{{ profile.user.profile_image_url }}" alt="{{ profile.business_name }}" 
+                                     class="rounded-circle" style="width: 120px; height: 120px; object-fit: cover;">
+                            {% else %}
+                                <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center" 
+                                     style="width: 120px; height: 120px;">
+                                    <i class="fas fa-camera fa-3x text-light"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md">
+                            <h2 class="mb-2">{{ profile.business_name }}</h2>
+                            <p class="text-muted mb-2">
+                                <i class="fas fa-{{ 'camera' if profile.specialty == 'photographer' else 'video' if profile.specialty == 'videographer' else 'photo-video' }} me-2"></i>
+                                {{ profile.specialty.replace('_', ' ').title() }}
+                            </p>
+                            
+                            <div class="row g-3">
+                                <div class="col-auto">
+                                    <small class="text-muted">
+                                        <i class="fas fa-map-marker-alt me-1"></i>{{ profile.location }}
+                                    </small>
+                                </div>
+                                
+                                {% if profile.experience_years %}
+                                    <div class="col-auto">
+                                        <small class="text-muted">
+                                            <i class="fas fa-medal me-1"></i>{{ profile.experience_years }} years experience
+                                        </small>
+                                    </div>
+                                {% endif %}
+                                
+                                <div class="col-auto">
+                                    <div class="text-warning">
+                                        {% for i in range(5) %}
+                                            <i class="fas fa-star{{ '' if i < avg_rating else ' text-muted' }}"></i>
+                                        {% endfor %}
+                                    </div>
+                                    <small class="text-muted">{{ "%.1f"|format(avg_rating) }} ({{ reviews|length }} reviews)</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-auto">
+                            {% if current_user.is_authenticated and current_user.user_type == 'client' %}
+                                <a href="{{ url_for('booking_form', profile_id=profile.id) }}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-calendar-plus me-2"></i>Book Now
+                                </a>
+                            {% elif not current_user.is_authenticated %}
+                                <a href="{{ url_for('replit_auth.login') }}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-sign-in-alt me-2"></i>Login to Book
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Left Column - Portfolio and Bio -->
+        <div class="col-lg-8">
+            <!-- Portfolio -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-images me-2"></i>Portfolio</h5>
+                </div>
+                <div class="card-body">
+                    {% if portfolio_items %}
+                        <div class="row g-3">
+                            {% for item in portfolio_items %}
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="portfolio-item">
+                                        <img src="{{ item.image_url }}" alt="{{ item.title }}" 
+                                             class="img-fluid rounded shadow-sm" style="height: 200px; width: 100%; object-fit: cover;">
+                                        <div class="mt-2">
+                                            <h6 class="mb-1">{{ item.title }}</h6>
+                                            {% if item.description %}
+                                                <small class="text-muted">{{ item.description }}</small>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <!-- Sample Portfolio -->
+                        <div class="row g-3">
+                            {% set sample_portfolio = [
+                                {
+                                    'url': 'https://pixabay.com/get/g80f5ee9417d732d61f5f394c1142c55bc6bc1833e56d2a81efedc5bfd50da9b0b4144917b971c4dbcba99dcc6cbd2d80dd499813c7ff13607ab56a1ba80d1dd9_1280.jpg',
+                                    'title': 'Portrait Session',
+                                    'description': 'Professional headshots and portraits'
+                                },
+                                {
+                                    'url': 'https://pixabay.com/get/g582eb081179edba9a25f19e1ca326aafd90725bc7275052e6483fdaa9597784d85dd8b9a85c01298c0c6e6dd0c33a985cfd8cc5d7d6d6ac8474161d43fffa3eb_1280.jpg',
+                                    'title': 'Event Photography',
+                                    'description': 'Capturing special moments'
+                                },
+                                {
+                                    'url': 'https://pixabay.com/get/g0d91fd473c41459e5d52642a2301bcea070ed51ddfee4398f2067e22896c7c8274e0ce90fd29e80f033a6d18122f193a97da552ebf3616e0b7f531d49c80bcef_1280.jpg',
+                                    'title': 'Wedding Photography',
+                                    'description': 'Beautiful wedding moments'
+                                },
+                                {
+                                    'url': 'https://pixabay.com/get/g6727395299f9c34c42d8f871e558ff5e7cb292267b9a8e0d3ecacabedc19493629fb7c9394eea9b2c7dc9bc7b9146223cd8a6a17b26d90403a1bf8f812e07de4_1280.jpg',
+                                    'title': 'Nature Photography',
+                                    'description': 'Outdoor and landscape shots'
+                                },
+                                {
+                                    'url': 'https://pixabay.com/get/g3e766c5f26e95e73f562e9ecdfad54f75072afb511426b95cd5b8ea1688f76758f3bb95b786773094caee71cf5d467acd01ada16884e07d1ba81bb4efd906bb0_1280.jpg',
+                                    'title': 'Commercial Work',
+                                    'description': 'Business and corporate photography'
+                                },
+                                {
+                                    'url': 'https://pixabay.com/get/g53d828b41fbfb01892b9bfe4be200e2f094386adf1cccaf2c3dd2eba55e99c1a22c89d8e7b52562a9d61de19b24ed4eba9dfc29c8fd326a0f7216169e92dfb13_1280.jpg',
+                                    'title': 'Artistic Shots',
+                                    'description': 'Creative and artistic photography'
+                                }
+                            ] %}
+                            {% for item in sample_portfolio[:6] %}
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="portfolio-item">
+                                        <img src="{{ item.url }}" alt="{{ item.title }}" 
+                                             class="img-fluid rounded shadow-sm" style="height: 200px; width: 100%; object-fit: cover;">
+                                        <div class="mt-2">
+                                            <h6 class="mb-1">{{ item.title }}</h6>
+                                            <small class="text-muted">{{ item.description }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- About -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-user me-2"></i>About</h5>
+                </div>
+                <div class="card-body">
+                    <p>{{ profile.bio }}</p>
+                    
+                    {% if profile.services_offered %}
+                        <h6 class="mt-4 mb-2">Services Offered</h6>
+                        <p class="text-muted">{{ profile.services_offered }}</p>
+                    {% endif %}
+                    
+                    {% if profile.equipment_description %}
+                        <h6 class="mt-4 mb-2">Equipment</h6>
+                        <p class="text-muted">{{ profile.equipment_description }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Reviews -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-star me-2"></i>Reviews ({{ reviews|length }})</h5>
+                </div>
+                <div class="card-body">
+                    {% if reviews %}
+                        {% for review in reviews %}
+                            <div class="review-item {{ 'border-bottom pb-3 mb-3' if not loop.last }}">
+                                <div class="d-flex align-items-start">
+                                    {% if review.client.profile_image_url %}
+                                        <img src="{{ review.client.profile_image_url }}" alt="{{ review.client.first_name }}" 
+                                             class="rounded-circle me-3" style="width: 40px; height: 40px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="bg-secondary rounded-circle me-3 d-flex align-items-center justify-content-center" 
+                                             style="width: 40px; height: 40px;">
+                                            <i class="fas fa-user text-light"></i>
+                                        </div>
+                                    {% endif %}
+                                    
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div>
+                                                <h6 class="mb-0">{{ review.client.first_name }} {{ review.client.last_name }}</h6>
+                                                <div class="text-warning">
+                                                    {% for i in range(5) %}
+                                                        <i class="fas fa-star{{ '' if i < review.rating else ' text-muted' }}"></i>
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+                                            <small class="text-muted">{{ review.created_at.strftime('%B %d, %Y') }}</small>
+                                        </div>
+                                        
+                                        {% if review.comment %}
+                                            <p class="mb-0 text-muted">{{ review.comment }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <!-- Sample Reviews -->
+                        {% set sample_reviews = [
+                            {
+                                'name': 'Sarah Johnson',
+                                'rating': 5,
+                                'comment': 'Absolutely amazing work! The photos from our wedding turned out perfect. Highly recommend!',
+                                'date': 'March 15, 2025',
+                                'avatar': 'https://pixabay.com/get/gdd7c5c6acd0c33a78d8fed6ff70207bcfa8f687275f75cc66ccc4e5691cf58168d8ad58c9f3602c164734c7a408f954a461c97911a15209945dc4897c9a2cab4_1280.jpg'
+                            },
+                            {
+                                'name': 'Mike Chen',
+                                'rating': 5,
+                                'comment': 'Professional, punctual, and delivered exceptional results. Will definitely book again.',
+                                'date': 'February 28, 2025',
+                                'avatar': 'https://pixabay.com/get/g36d03bf80c3538ba79c9e17ae757e42d4273409e573b71fdb27a6422859abca6fde33c743ca61b93c1f68a5dab6f36113e554585a64ac66a6ad7e13ecc16de3a_1280.jpg'
+                            },
+                            {
+                                'name': 'Emily Rodriguez',
+                                'rating': 4,
+                                'comment': 'Great photographer with an eye for detail. Very happy with our family portraits.',
+                                'date': 'February 10, 2025',
+                                'avatar': 'https://pixabay.com/get/gb930b11a061585ea672a9bd37f561e80892918bde0a684bd39f30103c9658aa09bd7e7ae5bdfc4f636770a938075a443ba3349063b3e9bebf12f2956de55e398_1280.jpg'
+                            }
+                        ] %}
+                        
+                        {% for review in sample_reviews %}
+                            <div class="review-item {{ 'border-bottom pb-3 mb-3' if not loop.last }}">
+                                <div class="d-flex align-items-start">
+                                    <img src="{{ review.avatar }}" alt="{{ review.name }}" 
+                                         class="rounded-circle me-3" style="width: 40px; height: 40px; object-fit: cover;">
+                                    
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div>
+                                                <h6 class="mb-0">{{ review.name }}</h6>
+                                                <div class="text-warning">
+                                                    {% for i in range(5) %}
+                                                        <i class="fas fa-star{{ '' if i < review.rating else ' text-muted' }}"></i>
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+                                            <small class="text-muted">{{ review.date }}</small>
+                                        </div>
+                                        
+                                        <p class="mb-0 text-muted">{{ review.comment }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Column - Pricing and Contact -->
+        <div class="col-lg-4">
+            <!-- Pricing -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-dollar-sign me-2"></i>Pricing</h5>
+                </div>
+                <div class="card-body">
+                    {% if profile.hourly_rate %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>Hourly Rate:</span>
+                            <strong class="text-success">${{ profile.hourly_rate }}</strong>
+                        </div>
+                    {% endif %}
+                    
+                    {% if profile.daily_rate %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>Daily Rate:</span>
+                            <strong class="text-success">${{ profile.daily_rate }}</strong>
+                        </div>
+                    {% endif %}
+                    
+                    {% if not profile.hourly_rate and not profile.daily_rate %}
+                        <p class="text-muted mb-0">Contact for custom pricing</p>
+                    {% endif %}
+                    
+                    <hr>
+                    <small class="text-muted">Final pricing may vary based on specific requirements and event details.</small>
+                </div>
+            </div>
+            
+            <!-- Contact Information -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Specialty:</strong><br>
+                        <span class="text-muted">{{ profile.specialty.replace('_', ' ').title() }}</span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Location:</strong><br>
+                        <span class="text-muted">{{ profile.location }}</span>
+                    </div>
+                    
+                    {% if profile.experience_years %}
+                        <div class="mb-3">
+                            <strong>Experience:</strong><br>
+                            <span class="text-muted">{{ profile.experience_years }} years</span>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-0">
+                        <strong>Member Since:</strong><br>
+                        <span class="text-muted">{{ profile.created_at.strftime('%B %Y') }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Book Now Card -->
+            {% if current_user.is_authenticated and current_user.user_type == 'client' %}
+                <div class="card">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">Ready to book?</h5>
+                        <p class="card-text text-muted">Send a booking request to {{ profile.business_name }}</p>
+                        <a href="{{ url_for('booking_form', profile_id=profile.id) }}" class="btn btn-primary btn-lg w-100">
+                            <i class="fas fa-calendar-plus me-2"></i>Send Booking Request
+                        </a>
+                    </div>
+                </div>
+            {% elif not current_user.is_authenticated %}
+                <div class="card">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">Interested?</h5>
+                        <p class="card-text text-muted">Login to send a booking request</p>
+                        <a href="{{ url_for('replit_auth.login') }}" class="btn btn-primary btn-lg w-100">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login to Book
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
