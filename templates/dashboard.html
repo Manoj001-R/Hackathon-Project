@@ -18,8 +18,8 @@
                     </div>
                 {% endif %}
                 <div>
-                    <h2 class="mb-0">Welcome back, {{ current_user.first_name or 'User' }}!</h2>
-                    <p class="text-muted mb-0">{{ current_user.user_type.title() }} Dashboard</p>
+                    <h2 class="mb-0">Welcome back, {{ user.first_name or 'User' }}!</h2>
+                    <p class="text-muted mb-0">{{ user.user_type.title() }} Dashboard</p>
                 </div>
             </div>
         </div>
@@ -34,7 +34,7 @@
                 </div>
                 <div class="card-body">
                     <div class="row g-3">
-                        {% if current_user.user_type == 'client' %}
+                        {% if user.user_type == 'client' %}
                             <div class="col-md-4">
                                 <a href="{{ url_for('browse_photographers') }}" class="btn btn-primary w-100">
                                     <i class="fas fa-search me-2"></i>Find Photographers
@@ -45,25 +45,17 @@
                                     <i class="fas fa-calendar-check me-2"></i>My Bookings
                                 </a>
                             </div>
-                        {% elif current_user.user_type in ['photographer', 'videographer'] %}
-                            {% if not current_user.photographer_profile %}
-                                <div class="col-md-6">
-                                    <a href="{{ url_for('profile_setup') }}" class="btn btn-warning w-100">
-                                        <i class="fas fa-user-edit me-2"></i>Complete Profile Setup
-                                    </a>
-                                </div>
-                            {% else %}
-                                <div class="col-md-4">
-                                    <a href="{{ url_for('my_bookings') }}" class="btn btn-primary w-100">
-                                        <i class="fas fa-calendar-check me-2"></i>My Bookings
-                                    </a>
-                                </div>
-                                <div class="col-md-4">
-                                    <a href="{{ url_for('photographer_detail', profile_id=current_user.photographer_profile.id) }}" class="btn btn-outline-secondary w-100">
-                                        <i class="fas fa-eye me-2"></i>View My Profile
-                                    </a>
-                                </div>
-                            {% endif %}
+                        {% elif user.user_type in ['photographer', 'videographer'] %}
+                            <div class="col-md-4">
+                                <a href="{{ url_for('my_bookings') }}" class="btn btn-primary w-100">
+                                    <i class="fas fa-calendar-check me-2"></i>My Bookings
+                                </a>
+                            </div>
+                            <div class="col-md-4">
+                                <a href="{{ url_for('browse_photographers') }}" class="btn btn-outline-secondary w-100">
+                                    <i class="fas fa-search me-2"></i>Browse Photographers
+                                </a>
+                            </div>
                         {% endif %}
                     </div>
                 </div>
@@ -72,7 +64,7 @@
     </div>
 
     <!-- Profile Status (for photographers/videographers) -->
-    {% if current_user.user_type in ['photographer', 'videographer'] and current_user.photographer_profile %}
+    {% if user.user_type in ['photographer', 'videographer'] %}
         <div class="row mb-4">
             <div class="col-12">
                 <div class="card">
@@ -80,17 +72,10 @@
                         <h5 class="mb-0"><i class="fas fa-user-circle me-2"></i>Profile Status</h5>
                     </div>
                     <div class="card-body">
-                        {% if current_user.photographer_profile.is_approved %}
-                            <div class="alert alert-success" role="alert">
-                                <i class="fas fa-check-circle me-2"></i>
-                                Your profile is approved and live! Clients can now find and book you.
-                            </div>
-                        {% else %}
-                            <div class="alert alert-warning" role="alert">
-                                <i class="fas fa-hourglass-half me-2"></i>
-                                Your profile is pending admin approval. You'll be notified once it's reviewed.
-                            </div>
-                        {% endif %}
+                        <div class="alert alert-info" role="alert">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Welcome to Creative Lens! You can browse photographers and manage your bookings.
+                        </div>
                     </div>
                 </div>
             </div>
@@ -113,11 +98,11 @@
                                     <div class="ms-2 me-auto">
                                         <div class="fw-bold">{{ booking.event_type }}</div>
                                         <small class="text-muted">
-                                            {% if current_user.user_type == 'client' %}
-                                                with {{ booking.photographer.first_name }} {{ booking.photographer.last_name }}
-                                            {% else %}
-                                                for {{ booking.client.first_name }} {{ booking.client.last_name }}
-                                            {% endif %}
+                                                                                    {% if user.user_type == 'client' %}
+                                            with Photographer
+                                        {% else %}
+                                            for Client
+                                        {% endif %}
                                         </small>
                                         <br>
                                         <small class="text-muted">
@@ -141,13 +126,13 @@
                         <div class="text-center py-4">
                             <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
                             <h6 class="text-muted">No bookings yet</h6>
-                            {% if current_user.user_type == 'client' %}
+                            {% if user.user_type == 'client' %}
                                 <p class="text-muted">Start by browsing photographers and making your first booking!</p>
                                 <a href="{{ url_for('browse_photographers') }}" class="btn btn-primary">
                                     <i class="fas fa-search me-2"></i>Find Photographers
                                 </a>
                             {% else %}
-                                <p class="text-muted">Complete your profile to start receiving booking requests!</p>
+                                <p class="text-muted">Welcome to Creative Lens! You can browse photographers and manage your bookings.</p>
                             {% endif %}
                         </div>
                     {% endif %}
@@ -156,4 +141,6 @@
         </div>
     </div>
 </div>
+
+
 {% endblock %}

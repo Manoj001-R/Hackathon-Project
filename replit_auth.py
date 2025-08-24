@@ -152,15 +152,19 @@ def require_login(f):
             session["next_url"] = get_next_navigation_url(request)
             return redirect(url_for('replit_auth.login'))
 
-        expires_in = replit.token.get('expires_in', 0)
-        if expires_in < 0:
-            refresh_token_url = issuer_url + "/token"
-            try:
-                token = replit.refresh_token(token_url=refresh_token_url, client_id=os.environ['REPL_ID'])
-            except InvalidGrantError:
-                session["next_url"] = get_next_navigation_url(request)
-                return redirect(url_for('replit_auth.login'))
-            replit.token_updater(token)
+        # Get the replit blueprint from the global context
+        replit_bp = g.get('flask_dance_replit')
+        if replit_bp and hasattr(replit_bp, 'token'):
+            expires_in = replit_bp.token.get('expires_in', 0)
+            if expires_in < 0:
+                issuer_url = os.environ.get('ISSUER_URL', "https://replit.com/oidc")
+                refresh_token_url = issuer_url + "/token"
+                try:
+                    token = replit_bp.refresh_token(token_url=refresh_token_url, client_id=os.environ['REPL_ID'])
+                except InvalidGrantError:
+                    session["next_url"] = get_next_navigation_url(request)
+                    return redirect(url_for('replit_auth.login'))
+                replit_bp.token_updater(token)
 
         return f(*args, **kwargs)
 
@@ -181,4 +185,5 @@ def get_next_navigation_url(request):
         return request.url
     return request.referrer or request.url
 
-replit = LocalProxy(lambda: g.flask_dance_replit)
+# Remove the problematic LocalProxy
+# replit = LocalProxy(lambda: g.flask_dance_replit)

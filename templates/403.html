@@ -25,12 +25,12 @@
                         <i class="fas fa-home me-2"></i>Go Home
                     </a>
                     
-                    {% if current_user.is_authenticated %}
+                    {% if current_user %}
                         <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
                             <i class="fas fa-tachometer-alt me-2"></i>Dashboard
                         </a>
                     {% else %}
-                        <a href="{{ url_for('replit_auth.login') }}" class="btn btn-outline-secondary">
+                        <a href="{{ url_for('login') }}" class="btn btn-outline-secondary">
                             <i class="fas fa-sign-in-alt me-2"></i>Login
                         </a>
                     {% endif %}
@@ -42,7 +42,7 @@
                         If you believe this is an error, please contact support or try logging in with appropriate credentials.
                     </p>
                     
-                    {% if current_user.is_authenticated %}
+                    {% if current_user %}
                         <p class="text-muted small">
                             <strong>Current user:</strong> {{ current_user.first_name or current_user.email }} ({{ current_user.user_type }})
                         </p>

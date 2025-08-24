@@ -62,15 +62,10 @@
                         <!-- Profile Header -->
                         <div class="card-body">
                             <div class="d-flex align-items-center mb-3">
-                                {% if photographer.user.profile_image_url %}
-                                    <img src="{{ photographer.user.profile_image_url }}" alt="{{ photographer.business_name }}" 
-                                         class="rounded-circle me-3" style="width: 60px; height: 60px; object-fit: cover;">
-                                {% else %}
-                                    <div class="bg-secondary rounded-circle me-3 d-flex align-items-center justify-content-center" 
-                                         style="width: 60px; height: 60px;">
-                                        <i class="fas fa-camera fa-lg text-light"></i>
-                                    </div>
-                                {% endif %}
+                                <div class="bg-secondary rounded-circle me-3 d-flex align-items-center justify-content-center" 
+                                     style="width: 60px; height: 60px;">
+                                    <i class="fas fa-camera fa-lg text-light"></i>
+                                </div>
                                 <div class="flex-grow-1">
                                     <h5 class="card-title mb-0">{{ photographer.business_name }}</h5>
                                     <small class="text-muted">
@@ -146,7 +141,7 @@
                                     </a>
                                 </div>
                                 <div class="col-6">
-                                    {% if current_user.is_authenticated and current_user.user_type == 'client' %}
+                                    {% if current_user and current_user.user_type == 'client' %}
                                         <a href="{{ url_for('booking_form', profile_id=photographer.id) }}" 
                                            class="btn btn-primary btn-sm w-100">
                                             <i class="fas fa-calendar-plus me-1"></i>Book Now

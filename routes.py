@@ -1,4 +1,5 @@
 import os
+import uuid
 from datetime import datetime, date
 from flask import render_template, request, redirect, url_for, flash, session, jsonify
 from flask_login import current_user
@@ -8,6 +9,7 @@ from sqlalchemy import and_, or_
 from app import app, db
 from replit_auth import require_login, require_admin, make_replit_blueprint
 from models import User, PhotographerProfile, PortfolioItem, Booking, Review, Availability
+from supabase_config import upload_file_to_storage, get_file_url, delete_file_from_storage
 
 app.register_blueprint(make_replit_blueprint(), url_prefix="/auth")
 
@@ -123,25 +125,76 @@ def booking_form(profile_id):
     
     profile = PhotographerProfile.query.get_or_404(profile_id)
     
+    if not profile.is_approved or not profile.is_active:
+        flash('This photographer is not available for bookings.', 'error')
+        return redirect(url_for('browse_photographers'))
+    
     if request.method == 'POST':
-        booking = Booking(
-            client_id=current_user.id,
-            photographer_id=profile.user_id,
-            event_date=datetime.strptime(request.form.get('event_date'), '%Y-%m-%d').date(),
-            start_time=datetime.strptime(request.form.get('start_time'), '%H:%M').time(),
-            end_time=datetime.strptime(request.form.get('end_time'), '%H:%M').time(),
-            event_type=request.form.get('event_type'),
-            location=request.form.get('location'),
-            description=request.form.get('description'),
-            special_requirements=request.form.get('special_requirements'),
-            estimated_cost=float(request.form.get('estimated_cost', 0))
-        )
-        
-        db.session.add(booking)
-        db.session.commit()
-        
-        flash('Booking request submitted successfully! You will be notified when it is reviewed.', 'success')
-        return redirect(url_for('my_bookings'))
+        try:
+            # Validate required fields
+            required_fields = ['event_date', 'start_time', 'end_time', 'event_type', 'location']
+            for field in required_fields:
+                if not request.form.get(field):
+                    flash(f'{field.replace("_", " ").title()} is required.', 'error')
+                    return render_template('booking_form.html', profile=profile)
+            
+            # Validate date
+            event_date = datetime.strptime(request.form.get('event_date'), '%Y-%m-%d').date()
+            if event_date < date.today():
+                flash('Event date cannot be in the past.', 'error')
+                return render_template('booking_form.html', profile=profile)
+            
+            # Validate time
+            start_time = datetime.strptime(request.form.get('start_time'), '%H:%M').time()
+            end_time = datetime.strptime(request.form.get('end_time'), '%H:%M').time()
+            if start_time >= end_time:
+                flash('End time must be after start time.', 'error')
+                return render_template('booking_form.html', profile=profile)
+            
+            # Check for conflicting bookings
+            conflicting_booking = Booking.query.filter(
+                and_(
+                    Booking.photographer_id == profile.user_id,
+                    Booking.event_date == event_date,
+                    Booking.status.in_(['pending', 'approved']),
+                    or_(
+                        and_(Booking.start_time <= start_time, Booking.end_time > start_time),
+                        and_(Booking.start_time < end_time, Booking.end_time >= end_time),
+                        and_(Booking.start_time >= start_time, Booking.end_time <= end_time)
+                    )
+                )
+            ).first()
+            
+            if conflicting_booking:
+                flash('This time slot is not available. Please choose a different time.', 'error')
+                return render_template('booking_form.html', profile=profile)
+            
+            booking = Booking(
+                client_id=current_user.id,
+                photographer_id=profile.user_id,
+                event_date=event_date,
+                start_time=start_time,
+                end_time=end_time,
+                event_type=request.form.get('event_type'),
+                location=request.form.get('location'),
+                description=request.form.get('description', '').strip(),
+                special_requirements=request.form.get('special_requirements', '').strip(),
+                estimated_cost=float(request.form.get('estimated_cost', 0))
+            )
+            
+            db.session.add(booking)
+            db.session.commit()
+            
+            flash('Booking request submitted successfully! You will be notified when it is reviewed.', 'success')
+            return redirect(url_for('my_bookings'))
+            
+        except ValueError as e:
+            flash('Please check your input and try again.', 'error')
+            return render_template('booking_form.html', profile=profile)
+        except Exception as e:
+            db.session.rollback()
+            flash('An error occurred while creating your booking. Please try again.', 'error')
+            return render_template('booking_form.html', profile=profile)
     
     return render_template('booking_form.html', profile=profile)
 
@@ -158,32 +211,43 @@ def my_bookings():
 @app.route('/booking/<int:booking_id>/review', methods=['POST'])
 @require_login
 def submit_review(booking_id):
-    booking = Booking.query.get_or_404(booking_id)
-    
-    # Check if user is the client and booking is completed
-    if current_user.id != booking.client_id or booking.status != 'completed':
-        flash('You can only review completed bookings.', 'error')
+    try:
+        booking = Booking.query.get_or_404(booking_id)
+        
+        # Check if user is the client and booking is completed
+        if current_user.id != booking.client_id or booking.status != 'completed':
+            flash('You can only review completed bookings.', 'error')
+            return redirect(url_for('my_bookings'))
+        
+        # Check if review already exists
+        existing_review = Review.query.filter_by(booking_id=booking_id).first()
+        if existing_review:
+            flash('You have already reviewed this booking.', 'error')
+            return redirect(url_for('my_bookings'))
+        
+        # Validate rating
+        rating = request.form.get('rating')
+        if not rating or not rating.isdigit() or int(rating) < 1 or int(rating) > 5:
+            flash('Please provide a valid rating between 1 and 5.', 'error')
+            return redirect(url_for('my_bookings'))
+        
+        review = Review(
+            booking_id=booking_id,
+            client_id=current_user.id,
+            photographer_id=booking.photographer_id,
+            rating=int(rating),
+            comment=request.form.get('comment', '').strip()
+        )
+        
+        db.session.add(review)
+        db.session.commit()
+        
+        flash('Review submitted successfully!', 'success')
         return redirect(url_for('my_bookings'))
-    
-    # Check if review already exists
-    existing_review = Review.query.filter_by(booking_id=booking_id).first()
-    if existing_review:
-        flash('You have already reviewed this booking.', 'error')
+    except Exception as e:
+        db.session.rollback()
+        flash('An error occurred while submitting your review. Please try again.', 'error')
         return redirect(url_for('my_bookings'))
-    
-    review = Review(
-        booking_id=booking_id,
-        client_id=current_user.id,
-        photographer_id=booking.photographer_id,
-        rating=int(request.form.get('rating')),
-        comment=request.form.get('comment')
-    )
-    
-    db.session.add(review)
-    db.session.commit()
-    
-    flash('Review submitted successfully!', 'success')
-    return redirect(url_for('my_bookings'))
 
 @app.route('/admin')
 @require_admin
@@ -252,6 +316,110 @@ def set_user_type():
         flash(f'Account type set to {user_type}.', 'success')
     
     return redirect(url_for('dashboard'))
+
+@app.route('/portfolio/add', methods=['POST'])
+@require_login
+def add_portfolio_item():
+    if not current_user.photographer_profile:
+        flash('You need to create a photographer profile first.', 'error')
+        return redirect(url_for('dashboard'))
+    
+    if 'image' not in request.files:
+        flash('No image file selected.', 'error')
+        return redirect(url_for('dashboard'))
+    
+    file = request.files['image']
+    if file.filename == '':
+        flash('No image file selected.', 'error')
+        return redirect(url_for('dashboard'))
+    
+    if file:
+        # Generate unique filename
+        filename = secure_filename(file.filename)
+        unique_filename = f"{uuid.uuid4().hex}_{filename}"
+        
+        # Upload to Supabase storage
+        bucket_name = app.config['SUPABASE_STORAGE_BUCKET']
+        file_data = file.read()
+        
+        upload_result = upload_file_to_storage(
+            bucket_name=bucket_name,
+            file_path=unique_filename,
+            file_data=file_data,
+            content_type=file.content_type
+        )
+        
+        if upload_result:
+            # Get the public URL
+            image_url = get_file_url(bucket_name, unique_filename)
+            
+            # Create portfolio item
+            portfolio_item = PortfolioItem(
+                profile_id=current_user.photographer_profile.id,
+                title=request.form.get('title', 'Untitled'),
+                description=request.form.get('description', ''),
+                image_url=image_url,
+                item_type=request.form.get('item_type', 'photo'),
+                order_index=request.form.get('order_index', 0)
+            )
+            
+            db.session.add(portfolio_item)
+            db.session.commit()
+            
+            flash('Portfolio item added successfully!', 'success')
+        else:
+            flash('Failed to upload image. Please try again.', 'error')
+    
+    return redirect(url_for('dashboard'))
+
+@app.route('/portfolio/delete/<int:item_id>', methods=['POST'])
+@require_login
+def delete_portfolio_item(item_id):
+    portfolio_item = PortfolioItem.query.get_or_404(item_id)
+    
+    # Check if user owns this portfolio item
+    if portfolio_item.profile.user_id != current_user.id:
+        flash('You can only delete your own portfolio items.', 'error')
+        return redirect(url_for('dashboard'))
+    
+    # Delete from Supabase storage
+    if portfolio_item.image_url:
+        # Extract filename from URL
+        filename = portfolio_item.image_url.split('/')[-1]
+        bucket_name = app.config['SUPABASE_STORAGE_BUCKET']
+        delete_file_from_storage(bucket_name, filename)
+    
+    # Delete from database
+    db.session.delete(portfolio_item)
+    db.session.commit()
+    
+    flash('Portfolio item deleted successfully!', 'success')
+    return redirect(url_for('dashboard'))
+
+@app.route('/profile/edit', methods=['GET', 'POST'])
+@require_login
+def edit_profile():
+    if not current_user.photographer_profile:
+        flash('You need to create a photographer profile first.', 'error')
+        return redirect(url_for('profile_setup'))
+    
+    if request.method == 'POST':
+        profile = current_user.photographer_profile
+        profile.business_name = request.form.get('business_name')
+        profile.specialty = request.form.get('specialty')
+        profile.bio = request.form.get('bio')
+        profile.location = request.form.get('location')
+        profile.experience_years = int(request.form.get('experience_years', 0))
+        profile.hourly_rate = float(request.form.get('hourly_rate', 0))
+        profile.daily_rate = float(request.form.get('daily_rate', 0))
+        profile.equipment_description = request.form.get('equipment_description')
+        profile.services_offered = request.form.get('services_offered')
+        
+        db.session.commit()
+        flash('Profile updated successfully!', 'success')
+        return redirect(url_for('dashboard'))
+    
+    return render_template('edit_profile.html', profile=current_user.photographer_profile)
 
 # Error handlers
 @app.errorhandler(404)

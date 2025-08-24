@@ -65,12 +65,12 @@
                         </div>
                         
                         <div class="col-md-auto">
-                            {% if current_user.is_authenticated and current_user.user_type == 'client' %}
+                            {% if current_user and current_user.user_type == 'client' %}
                                 <a href="{{ url_for('booking_form', profile_id=profile.id) }}" class="btn btn-primary btn-lg">
                                     <i class="fas fa-calendar-plus me-2"></i>Book Now
                                 </a>
-                            {% elif not current_user.is_authenticated %}
-                                <a href="{{ url_for('replit_auth.login') }}" class="btn btn-primary btn-lg">
+                            {% elif not current_user %}
+                                <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">
                                     <i class="fas fa-sign-in-alt me-2"></i>Login to Book
                                 </a>
                             {% endif %}
@@ -330,13 +330,13 @@
                     
                     <div class="mb-0">
                         <strong>Member Since:</strong><br>
-                        <span class="text-muted">{{ profile.created_at.strftime('%B %Y') }}</span>
+                        <span class="text-muted">{{ format_date(profile.created_at, 'month_year') }}</span>
                     </div>
                 </div>
             </div>
             
             <!-- Book Now Card -->
-            {% if current_user.is_authenticated and current_user.user_type == 'client' %}
+            {% if current_user and current_user.user_type == 'client' %}
                 <div class="card">
                     <div class="card-body text-center">
                         <h5 class="card-title">Ready to book?</h5>
@@ -346,12 +346,12 @@
                         </a>
                     </div>
                 </div>
-            {% elif not current_user.is_authenticated %}
+            {% elif not current_user %}
                 <div class="card">
                     <div class="card-body text-center">
                         <h5 class="card-title">Interested?</h5>
                         <p class="card-text text-muted">Login to send a booking request</p>
-                        <a href="{{ url_for('replit_auth.login') }}" class="btn btn-primary btn-lg w-100">
+                        <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg w-100">
                             <i class="fas fa-sign-in-alt me-2"></i>Login to Book
                         </a>
                     </div>
